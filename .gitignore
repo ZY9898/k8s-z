@@ -1,0 +1,7 @@
+/build/
+/.mygo/
+mygo_windows_*.syso
+
+# Local build/test artifacts
+.tmp
+*.tmp

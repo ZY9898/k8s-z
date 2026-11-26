@@ -1,0 +1,6 @@
+{
+  "name": "K8s-Z",
+  "identifier": "com.k8sz.app",
+  "version": "0.1.0",
+  "out": "build"
+}
