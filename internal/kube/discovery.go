@@ -68,36 +68,6 @@ func (c *Cluster) PreferredResources(ctx context.Context) ([]model.ResourceType,
 	return out, warning, nil
 }
 
-// Resource finds a resource by group, version and name. An empty version
-// picks the preferred version.
-func (c *Cluster) Resource(ctx context.Context, group, version, resource string) (model.ResourceType, error) {
-	all, _, err := c.Resources(ctx)
-	if err != nil {
-		return model.ResourceType{}, err
-	}
-	for _, r := range all {
-		if r.Group != group || r.Resource != resource {
-			continue
-		}
-		if version == "" || r.Version == version {
-			if version == "" && !r.Preferred {
-				continue
-			}
-			return r, nil
-		}
-	}
-	// Discovery might be stale after a CRD was created.
-	if err := c.RefreshDiscovery(ctx); err == nil {
-		all, _, _ = c.Resources(ctx)
-		for _, r := range all {
-			if r.Group == group && r.Resource == resource && (version == "" || r.Version == version) {
-				return r, nil
-			}
-		}
-	}
-	return model.ResourceType{}, fmt.Errorf("集群没有提供资源 %s/%s", group, resource)
-}
-
 // ResourceByKind finds a preferred resource by kind, such as Pod or
 // Deployment.
 func (c *Cluster) ResourceByKind(ctx context.Context, kind string) (model.ResourceType, error) {

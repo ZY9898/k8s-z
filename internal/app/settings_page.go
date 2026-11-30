@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"github.com/egoist/mygo"
@@ -31,6 +31,10 @@ func themeValue(choice string) string {
 }
 
 func (a *App) settingsPage(c *ui.Context, t *ui.Theme) {
+	pageBody(c, t, func() { a.settingsPageBody(c, t) })
+}
+
+func (a *App) settingsPageBody(c *ui.Context, t *ui.Theme) {
 	if a.themeChoice == "" {
 		a.themeChoice = themeChoice(a.settings.Theme)
 	}
@@ -44,7 +48,7 @@ func (a *App) settingsPage(c *ui.Context, t *ui.Theme) {
 		labeledButton(c, "plus", "导入 kubeconfig", "添加集群", func() { a.openImportDialog() })
 	})
 	ui.Scroll(c.Key("settings")).Fill().Children(func() {
-		ui.Column(c).Gap(t.Space(4)).Padding(t.Space(4), 0, t.Space(8), 0).Children(func() {
+		ui.Column(c).Gap(t.Space(6)).Children(func() {
 			card(c, t).Children(func() {
 				ui.Column(c).Gap(t.Space(2)).Children(func() {
 					section(c, t, "外观")
@@ -64,22 +68,22 @@ func (a *App) settingsPage(c *ui.Context, t *ui.Theme) {
 					ui.Form(c, func() {
 						ui.Field(c, "自动刷新间隔（秒）", func() {
 							ui.NumberInput(c, &a.refreshValue, 0, 300, 5)
-						}).Description("0 表示关闭自动刷新。")
+						}).Description("0 表示关闭自动刷新。").Gap(t.Space(2))
 						ui.Field(c, "日志默认尾部行数", func() {
 							ui.NumberInput(c, &a.logTailValue, 50, 10000, 100)
-						})
+						}).Gap(t.Space(2))
 						ui.Field(c, "扩展列", func() {
 							if ui.Switch(c, &a.settings.ShowAllColumns).Changed() {
 								a.saveSettings()
 								a.rebuildRows()
 							}
-						}).Description("显示 Table API 返回的扩展列。")
+						}).Description("显示 Table API 返回的扩展列。").Gap(t.Space(2))
 						ui.Field(c, "危险操作确认", func() {
 							if ui.Switch(c, &a.settings.ConfirmDestructive).Changed() {
 								a.saveSettings()
 							}
-						}).Description("删除、重启等操作前确认。")
-					})
+						}).Description("删除、重启等操作前确认。").Gap(t.Space(2))
+					}).Gap(t.Space(4))
 					ui.Row(c).Justify(ui.End).Children(func() {
 						if ui.Button(c, "保存刷新设置").Width(180).Clicked() {
 							a.settings.RefreshSeconds = int(a.refreshValue)
@@ -102,10 +106,10 @@ func (a *App) settingsPage(c *ui.Context, t *ui.Theme) {
 					}
 					for _, cl := range a.clusters {
 						cl := cl
-						ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Padding(t.Space(2), 0).Children(func() {
+						ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Padding(t.Space(2), 0).Children(func() {
 							iconEl(c, "server").TextColor(t.Accent)
-							ui.Column(c).Gap(2).Grow(1).Children(func() {
-								ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+							ui.Column(c).Gap(4).Grow(1).Children(func() {
+								ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
 									ui.Text(c, a.clusterDisplay(cl)).Bold()
 									if cl.ID == a.currentID {
 										statusBadge(c, t, "当前", "info")
@@ -133,7 +137,7 @@ func (a *App) settingsPage(c *ui.Context, t *ui.Theme) {
 				ui.Column(c).Gap(t.Space(2)).Children(func() {
 					section(c, t, "本地数据")
 					kvRow(c, t, "用户数据", a.userData, true)
-					ui.Row(c).Gap(8).Children(func() {
+					ui.Row(c).Gap(t.Space(3)).Children(func() {
 						labeledButton(c, "folder", "打开数据目录", a.userData, func() { _ = mygo.Shell.OpenPath(a.userData) })
 						labeledButton(c, "refresh-cw", "重置窗口位置", "清除保存的窗口大小", func() {
 							_ = mygo.App.ClearWindowStates()
@@ -144,7 +148,7 @@ func (a *App) settingsPage(c *ui.Context, t *ui.Theme) {
 				})
 			})
 			card(c, t).Children(func() {
-				ui.Column(c).Gap(t.Space(1.5)).Children(func() {
+				ui.Column(c).Gap(t.Space(2)).Children(func() {
 					section(c, t, "关于")
 					kvRow(c, t, "应用", "K8s-Z "+mygo.App.Version(), false)
 					kvRow(c, t, "框架", "MyGo 原生 UI", false)

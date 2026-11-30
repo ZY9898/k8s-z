@@ -1,8 +1,7 @@
-package main
+package app
 
 import (
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -22,26 +21,17 @@ func (a *App) applyTheme(c *ui.Context) *ui.Theme {
 	}
 	t = t.WithAccent(ui.RGB(0x32, 0x6c, 0xe5))
 	t.Spacing = 4
-	t.Radius = 10
-	t.FontSize = 13
+	t.Radius = 12
 	c.SetTheme(t)
 	return t
 }
 
 func card(c *ui.Context, t *ui.Theme) ui.Element {
-	return ui.Column(c).Background(t.Surface).Border(1, t.Border).Radius(t.Radius).Padding(t.Space(4))
+	return ui.Column(c).Background(t.Surface).Border(1, t.Border).Radius(t.Radius).Padding(t.Space(4)).LineHeight(1.5)
 }
 
 func muted(c *ui.Context, t *ui.Theme, s string) ui.Element {
 	return ui.Text(c, s).TextColor(t.TextMuted)
-}
-
-func mono(c *ui.Context, t *ui.Theme, s string) ui.Element {
-	return ui.Text(c, s).Font("monospace").FontSize(t.FontSize - 1)
-}
-
-func title(c *ui.Context, s string) ui.Element {
-	return ui.Text(c, s).FontSize(20).Bold()
 }
 
 func section(c *ui.Context, t *ui.Theme, s string) ui.Element {
@@ -108,13 +98,6 @@ func formatTime(t time.Time) string {
 		return "—"
 	}
 	return t.Local().Format("2006-01-02 15:04:05")
-}
-
-func formatRelative(t time.Time) string {
-	if t.IsZero() {
-		return "—"
-	}
-	return formatAge(t) + "前"
 }
 
 func kindLabel(kind string) string {
@@ -186,52 +169,4 @@ func resourceTitle(rt model.ResourceType) string {
 		return v
 	}
 	return rt.Kind
-}
-
-func shortResource(rt model.ResourceType) string {
-	switch rt.Resource {
-	case "pods":
-		return "Pod"
-	case "deployments":
-		return "Deployment"
-	case "statefulsets":
-		return "StatefulSet"
-	case "daemonsets":
-		return "DaemonSet"
-	case "replicasets":
-		return "ReplicaSet"
-	case "jobs":
-		return "Job"
-	case "cronjobs":
-		return "CronJob"
-	case "configmaps":
-		return "ConfigMap"
-	case "secrets":
-		return "Secret"
-	case "services":
-		return "Service"
-	case "ingresses":
-		return "Ingress"
-	case "nodes":
-		return "Node"
-	case "namespaces":
-		return "Namespace"
-	case "events":
-		return "Event"
-	}
-	return rt.Kind
-}
-
-func splitGroup(group string) string {
-	if group == "" {
-		return "core"
-	}
-	return group
-}
-
-func compactList(items []string, max int) string {
-	if len(items) <= max {
-		return strings.Join(items, ", ")
-	}
-	return strings.Join(items[:max], ", ") + fmt.Sprintf(" +%d", len(items)-max)
 }

@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -241,6 +241,10 @@ func (a *App) lessRow(a1, a2 model.Row, idx int, colID string) bool {
 }
 
 func (a *App) resourcePage(c *ui.Context, t *ui.Theme, r *ui.Route) {
+	pageBody(c, t, func() { a.resourcePageBody(c, t, r) })
+}
+
+func (a *App) resourcePageBody(c *ui.Context, t *ui.Theme, r *ui.Route) {
 	group := r.Param("group")
 	if group == "_" {
 		group = ""
@@ -276,27 +280,26 @@ func (a *App) resourcePage(c *ui.Context, t *ui.Theme, r *ui.Route) {
 		})
 	})
 
-	ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Padding(t.Space(2), 0, t.Space(2), 0).Children(func() {
-		if ui.SearchField(c, &a.filter).Placeholder("按名称、状态或标签过滤").Label("过滤资源").Width(240).Changed() {
-			a.rebuildRows()
-		}
-		if ui.TextInput(c, &a.labelFilter).Placeholder("app=nginx").Label("标签选择器").Width(150).Submitted() {
-			a.loadList(false)
-		}
-		if ui.Button(c, "应用标签").Clicked() {
-			a.loadList(false)
-		}
-		opts := []string{"全部", "正常", "警告", "异常"}
-		if ui.Select(c, &a.statusFilter, opts).Label("状态").Width(100).Changed() {
-			a.rebuildRows()
-		}
-		ui.Spacer(c)
-		if a.loading || a.loadingMore {
-			ui.Spinner(c)
-		}
-		if !a.lastRefresh.IsZero() {
-			muted(c, t, "更新于 "+formatAge(a.lastRefresh)+"前")
-		}
+	toolbarCard(c, t).Children(func() {
+		ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
+			if ui.SearchField(c, &a.filter).Placeholder("按名称、状态或标签过滤").Label("过滤资源").Width(200).Changed() {
+				a.rebuildRows()
+			}
+			if ui.TextInput(c, &a.labelFilter).Placeholder("app=nginx").Label("标签选择器").Width(120).Submitted() {
+				a.loadList(false)
+			}
+			if ui.Button(c, "应用标签").Clicked() {
+				a.loadList(false)
+			}
+			opts := []string{"全部", "正常", "警告", "异常"}
+			if ui.Select(c, &a.statusFilter, opts).Label("状态").Width(96).Changed() {
+				a.rebuildRows()
+			}
+			ui.Spacer(c)
+			if a.loading || a.loadingMore {
+				ui.Spinner(c)
+			}
+		})
 	})
 	if a.resourceWarn != "" {
 		inlineWarning(c, t, a.resourceWarn)
@@ -355,50 +358,52 @@ func (a *App) resourcePage(c *ui.Context, t *ui.Theme, r *ui.Route) {
 		errorBlock(c, t, fmt.Errorf("服务端没有返回列定义"), "", func() { a.loadList(false) })
 		return
 	}
-	table := ui.Table(c, &ts.list, cols, len(a.rows), func(rowIndex, colIndex int) {
-		if rowIndex < 0 || rowIndex >= len(a.rows) || colIndex < 0 || colIndex >= len(indexes) {
-			return
+	dataCard(c, t).Grow(1).Gap(t.Space(4)).Children(func() {
+		table := ui.Table(c, &ts.list, cols, len(a.rows), func(rowIndex, colIndex int) {
+			if rowIndex < 0 || rowIndex >= len(a.rows) || colIndex < 0 || colIndex >= len(indexes) {
+				return
+			}
+			a.tableCell(c, t, a.rows[rowIndex], indexes[colIndex])
+		})
+		table.Grow(1).ScrollbarAxes(true, true)
+		if table.Changed() {
+			key := a.tableKey(rt)
+			if !reflect.DeepEqual(a.settings.TableLayouts[key], ts.list.Columns) {
+				a.settings.TableLayouts[key] = ts.list.Columns
+				a.saveSettings()
+			}
 		}
-		a.tableCell(c, t, a.rows[rowIndex], indexes[colIndex])
-	})
-	table.Grow(1).ScrollbarAxes(true, true)
-	if table.Changed() {
-		key := a.tableKey(rt)
-		if !reflect.DeepEqual(a.settings.TableLayouts[key], ts.list.Columns) {
-			a.settings.TableLayouts[key] = ts.list.Columns
-			a.saveSettings()
+		if ts.sort != ts.appliedSort {
+			ts.appliedSort = ts.sort
+			a.rebuildRows()
+			a.invalidate()
 		}
-	}
-	if ts.sort != ts.appliedSort {
-		ts.appliedSort = ts.sort
-		a.rebuildRows()
-		a.invalidate()
-	}
-	if ts.selected >= 0 && ts.selected < len(a.rows) {
-		chosen := a.rows[ts.selected]
-		if chosen.UID != a.selectedRow.UID || !a.hasSelection {
-			a.selectRow(chosen)
-		}
-	} else if a.hasSelection && ts.selected < 0 {
-		a.clearDetail()
-	}
-	if table.Submitted() {
 		if ts.selected >= 0 && ts.selected < len(a.rows) {
-			a.selectRow(a.rows[ts.selected])
+			chosen := a.rows[ts.selected]
+			if chosen.UID != a.selectedRow.UID || !a.hasSelection {
+				a.selectRow(chosen)
+			}
+		} else if a.hasSelection && ts.selected < 0 {
+			a.clearDetail()
 		}
-	}
+		if table.Submitted() {
+			if ts.selected >= 0 && ts.selected < len(a.rows) {
+				a.selectRow(a.rows[ts.selected])
+			}
+		}
 
-	ui.Row(c).Gap(8).AlignItems(ui.Center).Padding(t.Space(1.5), 0, 0, 0).Children(func() {
-		muted(c, t, fmt.Sprintf("已加载 %d 条", len(a.rows)))
-		if a.continueToken != "" {
-			ui.Button(c, "加载更多").OnClick(func() { a.loadMore() })
-		} else {
-			muted(c, t, "· 已显示全部")
-		}
-		ui.Spacer(c)
-		if a.list != nil && a.list.ResourceVersion != "" {
-			badgeText(c, t, "rv "+a.list.ResourceVersion)
-		}
+		ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
+			muted(c, t, fmt.Sprintf("已加载 %d 条", len(a.rows)))
+			if a.continueToken != "" {
+				ui.Button(c, "加载更多").OnClick(func() { a.loadMore() })
+			} else {
+				muted(c, t, "· 已显示全部")
+			}
+			ui.Spacer(c)
+			if a.list != nil && a.list.ResourceVersion != "" {
+				badgeText(c, t, "rv "+a.list.ResourceVersion)
+			}
+		})
 	})
 }
 
@@ -460,28 +465,32 @@ func (a *App) tableColumns() ([]ui.TableColumn, []int) {
 		if a.currentRT.Kind == "Pod" {
 			switch col.ID {
 			case "name":
-				width = 220
+				width = 176
 			case "namespace":
-				width = 90
+				width = 96
 			case "ready":
-				width = 60
+				width = 56
 			case "status":
-				width = 100
+				width = 120
 			case "cpu":
-				width = 80
+				width = 72
 			case "memory":
-				width = 90
+				width = 88
 			case "restarts":
 				width = 80
 			case "age":
-				width = 60
+				width = 56
 			}
 		}
 		if width <= 0 {
 			width = 120
 		}
+		title := col.Title
+		if a.currentRT.Kind == "Pod" && col.ID == "namespace" {
+			title = "命名空间"
+		}
 		cols = append(cols, ui.TableColumn{
-			Title:    col.Title,
+			Title:    title,
 			ID:       col.ID,
 			Width:    width,
 			Align:    align,
@@ -502,7 +511,7 @@ func (a *App) tableCell(c *ui.Context, t *ui.Theme, row model.Row, colIndex int)
 	switch col.Kind {
 	case "name":
 		name, family := resourceIcon(a.currentRT.Kind, a.currentRT.Resource)
-		ui.Row(c).Gap(7).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			iconEl(c, name).TextColor(resourceColor(t, family)).FontSize(t.FontSize + 1)
 			ui.Text(c, row.Name).Font("monospace").FontSize(t.FontSize - 1).SingleLine()
 		})
@@ -613,13 +622,6 @@ func (a *App) cellMenu(m *ui.Menu, rowIndex int) {
 	}
 }
 
-func minF(a, b float32) float32 {
-	if a <= 0 || a > b {
-		return b
-	}
-	return a
-}
-
 func withPodUsageColumns(res *model.ResourceList) *model.ResourceList {
 	if res == nil {
 		return res
@@ -692,16 +694,16 @@ func emptyDescription(rt model.ResourceType, namespace string) string {
 }
 
 func inlineWarning(c *ui.Context, t *ui.Theme, text string) {
-	ui.Row(c).Gap(8).Padding(t.Space(1.5)).Radius(t.Radius).Background(t.Warning.Alpha(0.1)).Children(func() {
+	ui.Row(c).Gap(t.Space(2)).Padding(t.Space(2)).Radius(t.Radius).Background(t.Warning.Alpha(0.1)).Border(1, t.Warning.Alpha(0.3)).Children(func() {
 		iconEl(c, "triangle-alert").TextColor(t.Warning)
 		ui.Text(c, text).FontSize(t.FontSize - 1).TextColor(t.Warning).Grow(1).MaxLines(2)
 	})
 }
 
 func inlineError(c *ui.Context, t *ui.Theme, err error, detail string, retry func()) {
-	ui.Row(c).Gap(8).Padding(t.Space(1.5)).Radius(t.Radius).Background(t.Danger.Alpha(0.1)).Children(func() {
+	ui.Row(c).Gap(t.Space(2)).Padding(t.Space(2)).Radius(t.Radius).Background(t.Danger.Alpha(0.1)).Border(1, t.Danger.Alpha(0.3)).Children(func() {
 		iconEl(c, "triangle-alert").TextColor(t.Danger)
-		ui.Column(c).Gap(2).Grow(1).Children(func() {
+		ui.Column(c).Gap(4).Grow(1).Children(func() {
 			ui.Text(c, errorText(err)).TextColor(t.Danger).FontSize(t.FontSize - 1)
 			if detail != "" {
 				ui.Text(c, detail).TextColor(t.TextMuted).FontSize(t.FontSize - 2).MaxLines(2).Selectable()

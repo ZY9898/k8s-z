@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"fmt"
@@ -22,7 +22,7 @@ func (a *App) openImportDialog() {
 func (a *App) welcome(c *ui.Context, t *ui.Theme) {
 	ui.Scroll(c.Key("welcome")).Fill().Children(func() {
 		ui.Column(c).FillWidth().Children(func() {
-			ui.Column(c).FillWidth().Center().Padding(t.Space(12)).Gap(t.Space(4)).Children(func() {
+			ui.Column(c).FillWidth().Center().Gap(t.Space(6)).Children(func() {
 				ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
 					iconEl(c, "k8sz").FontSize(44).TextColor(t.Accent)
 					ui.Text(c, "K8s-Z").FontSize(34).Bold()
@@ -30,7 +30,7 @@ func (a *App) welcome(c *ui.Context, t *ui.Theme) {
 				ui.Text(c, "一个为日常运维而生的 Kubernetes 桌面管理器").FontSize(16).TextColor(t.TextMuted).TextAlign(ui.Center)
 				ui.Text(c, "导入 kubeconfig，浏览所有 API 资源，查看日志、进入容器终端、转发端口。").TextColor(t.TextMuted).TextAlign(ui.Center).MaxLines(2).Width(560)
 
-				ui.Row(c).Gap(10).Children(func() {
+				actionGroup(c, t, func() {
 					primaryButton(c, "plus", "导入 kubeconfig", func() { a.openImportDialog() })
 					if p := kube.DefaultPath(); p != "" {
 						labeledButton(c, "folder", "使用默认配置", p, func() { a.inspectKubeconfig(p) })
@@ -46,7 +46,7 @@ func (a *App) welcome(c *ui.Context, t *ui.Theme) {
 							card(c, t).Width(620).Children(func() {
 								ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
 									iconEl(c, "server").TextColor(t.Accent)
-									ui.Column(c).Gap(2).Children(func() {
+									ui.Column(c).Gap(4).Children(func() {
 										ui.Text(c, a.clusterDisplay(cl)).Bold()
 										ui.Text(c, cl.Server).Font("monospace").FontSize(t.FontSize - 2).TextColor(t.TextMuted)
 									})
@@ -83,7 +83,7 @@ func (a *App) connectingPage(c *ui.Context, t *ui.Theme) {
 	if name == "" {
 		name = a.currentID
 	}
-	ui.Column(c).Fill().Center().Gap(t.Space(3)).Children(func() {
+	ui.Column(c).Fill().Center().Gap(t.Space(4)).Padding(t.Space(6)).Children(func() {
 		ui.Spinner(c)
 		ui.Text(c, "正在连接 "+name).FontSize(16).Bold()
 		ui.Text(c, "读取 kubeconfig 并请求 API Server…").TextColor(t.TextMuted)
@@ -95,14 +95,14 @@ func (a *App) connectionErrorPage(c *ui.Context, t *ui.Theme) {
 	if name == "" {
 		name = a.currentID
 	}
-	ui.Column(c).Fill().Center().Gap(t.Space(2)).Padding(t.Space(8)).Children(func() {
+	ui.Column(c).Fill().Center().Gap(t.Space(4)).Padding(t.Space(6)).Children(func() {
 		iconEl(c, "triangle-alert").FontSize(36).TextColor(t.Danger)
 		ui.Text(c, "无法连接 "+name).FontSize(18).Bold()
 		ui.Text(c, a.connectErr).TextColor(t.Danger).TextAlign(ui.Center).MaxLines(4).Width(620).Selectable()
 		if p := a.currentProfile(); p.Server != "" {
 			ui.Text(c, p.Server).Font("monospace").FontSize(t.FontSize - 1).TextColor(t.TextMuted)
 		}
-		ui.Row(c).Gap(8).Children(func() {
+		actionGroup(c, t, func() {
 			labeledButton(c, "refresh-cw", "重试", "重新连接", a.retryConnect)
 			labeledButton(c, "plus", "导入其他集群", "导入 kubeconfig", func() { a.openImportDialog() })
 			labeledButton(c, "settings", "集群设置", "打开设置", func() { a.router.Push("/settings") })
@@ -217,7 +217,7 @@ func (a *App) importSelected() {
 
 func (a *App) importModal(c *ui.Context, t *ui.Theme) {
 	ui.Modal(c, &a.importOpen, func() {
-		ui.Column(c).Width(720).MaxHeightPercent(82).Padding(t.Space(6)).Gap(t.Space(4)).Background(t.Background).Radius(t.Radius+4).Border(1, t.Border).Children(func() {
+		ui.Column(c).Width(720).MaxHeightPercent(82).Padding(t.Space(6)).Gap(t.Space(6)).Background(t.Background).Radius(t.Radius+4).Border(1, t.Border).LineHeight(1.5).Children(func() {
 			ui.Row(c).AlignItems(ui.Center).Children(func() {
 				iconEl(c, "plus").TextColor(t.Accent)
 				ui.Text(c, "导入 kubeconfig").FontSize(18).Bold()
@@ -228,7 +228,7 @@ func (a *App) importModal(c *ui.Context, t *ui.Theme) {
 				spinnerRow(c, "正在读取 kubeconfig…")
 			}
 			if a.importErr != "" {
-				ui.Row(c).Gap(8).Padding(t.Space(2)).Radius(t.Radius).Background(t.Danger.Alpha(0.1)).Children(func() {
+				ui.Row(c).Gap(t.Space(2)).Padding(t.Space(2)).Radius(t.Radius).Background(t.Danger.Alpha(0.1)).Border(1, t.Danger.Alpha(0.3)).Children(func() {
 					iconEl(c, "triangle-alert").TextColor(t.Danger)
 					ui.Text(c, a.importErr).TextColor(t.Danger).Grow(1)
 				})
@@ -253,7 +253,7 @@ func (a *App) importModal(c *ui.Context, t *ui.Theme) {
 				ui.Text(c, "凭据会被复制到本应用的用户数据目录（0600），不会显示在界面上。").FontSize(t.FontSize - 1).TextColor(t.TextMuted)
 			case 1:
 				ui.Text(c, a.importPath).Font("monospace").FontSize(t.FontSize - 2).TextColor(t.TextMuted).Selectable()
-				ui.Row(c).Gap(8).Children(func() {
+				ui.Row(c).Gap(t.Space(3)).Children(func() {
 					labeledButton(c, "check", "全选", "", func() {
 						for i := range a.importItems {
 							a.importItems[i].Selected = true
@@ -266,11 +266,11 @@ func (a *App) importModal(c *ui.Context, t *ui.Theme) {
 					})
 				})
 				ui.Scroll(c.Key("import-contexts")).Height(300).Children(func() {
-					ui.Column(c).Gap(t.Space(1)).Children(func() {
+					ui.Column(c).Gap(t.Space(2)).Children(func() {
 						for i := range a.importItems {
 							i := i
 							it := &a.importItems[i]
-							row := ui.Column(c).Gap(4).Padding(t.Space(2)).Radius(t.Radius).Border(1, t.Border).Background(t.Surface)
+							row := ui.Column(c).Gap(t.Space(2)).Padding(t.Space(4)).Radius(t.Radius).Border(1, t.Border).Background(t.Surface)
 							row.Children(func() {
 								ui.Checkbox(c, &it.Selected, it.Info.Context)
 								ui.Row(c).Gap(t.Space(2)).PaddingStart(t.Space(6)).Children(func() {
@@ -288,7 +288,7 @@ func (a *App) importModal(c *ui.Context, t *ui.Theme) {
 						}
 					})
 				})
-				ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
+				ui.Row(c).Gap(t.Space(3)).Justify(ui.End).Children(func() {
 					ui.Button(c, "返回").OnClick(func() { a.importStep = 0 })
 					ui.Button(c, "取消").OnClick(func() { a.importOpen = false })
 					primaryButton(c, "plus", "导入所选 context", func() { a.importSelected() })

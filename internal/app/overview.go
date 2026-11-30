@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -193,6 +193,10 @@ func toneRank(tone string) int {
 }
 
 func (a *App) overviewPage(c *ui.Context, t *ui.Theme) {
+	pageBody(c, t, func() { a.overviewPageBody(c, t) })
+}
+
+func (a *App) overviewPageBody(c *ui.Context, t *ui.Theme) {
 	profile := a.currentProfile()
 	subtitle := a.clusterSummaryText()
 	if a.namespace == "" {
@@ -215,11 +219,11 @@ func (a *App) overviewPage(c *ui.Context, t *ui.Theme) {
 		inlineWarning(c, t, a.overviewErr)
 	}
 	ui.Scroll(c.Key("overview-scroll")).Fill().Children(func() {
-		ui.Column(c).Gap(t.Space(4)).Padding(t.Space(4), 0, t.Space(6), 0).Children(func() {
+		ui.Column(c).Gap(t.Space(6)).Children(func() {
 			if a.overviewLoading && a.overview.NodesTotal == 0 {
 				spinnerRow(c, "读取集群状态…")
 			}
-			ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Stretch).Children(func() {
+			ui.Row(c).Gap(t.Space(4)).AlignItems(ui.Stretch).Children(func() {
 				statCard(c, t, "server", "连接状态", stateLabel(a.clusterStatus()), a.clusterStatusDetail(), t.Accent)
 				statCard(c, t, "boxes", "工作负载", fmt.Sprintf("%d 个 Pod", a.overview.PodsRunning+a.overview.PodsPending+a.overview.PodsFailed), fmt.Sprintf("%d 运行 · %d 等待 · %d 失败", a.overview.PodsRunning, a.overview.PodsPending, a.overview.PodsFailed), t.Success)
 				statCard(c, t, "layers", "Deployments", fmt.Sprintf("%d / %d 就绪", a.overview.DeploysReady, a.overview.DeploysTotal), fmt.Sprintf("%d 个 Namespace", a.overview.Namespaces), t.Accent)
@@ -227,7 +231,7 @@ func (a *App) overviewPage(c *ui.Context, t *ui.Theme) {
 			})
 
 			ui.Row(c).Gap(t.Space(4)).AlignItems(ui.Stretch).Children(func() {
-				ui.Column(c).Grow(1).Children(func() {
+				ui.Column(c).Grow(1).Gap(t.Space(4)).Children(func() {
 					usageCard(c, t, "CPU 使用率", a.overview.Metrics.CPUUsage, a.overview.Metrics.CPUCapacity, formatCPU)
 					usageCard(c, t, "内存使用率", a.overview.Metrics.MemoryUsage, a.overview.Metrics.MemoryCapacity, formatBytes)
 					if !a.overview.Metrics.Available && a.overview.Metrics.Message != "" {
@@ -266,8 +270,8 @@ func (a *App) clusterStatusDetail() string {
 
 func statCard(c *ui.Context, t *ui.Theme, iconName, label, value, sub string, color ui.Color) {
 	card(c, t).Grow(1).Children(func() {
-		ui.Column(c).Gap(t.Space(1.5)).Children(func() {
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Column(c).Gap(t.Space(2)).Children(func() {
+			ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
 				iconEl(c, iconName).TextColor(color)
 				ui.Text(c, label).TextColor(t.TextMuted)
 			})
@@ -284,7 +288,7 @@ func usageCard(c *ui.Context, t *ui.Theme, label string, used, total int64, form
 			ui.Spacer(c)
 			ui.Text(c, fmt.Sprintf("%s / %s", format(used), format(total))).Font("monospace").FontSize(t.FontSize - 1).TextColor(t.TextMuted)
 		})
-		ui.Meter(c, float64(percent(used, total)), 0, 100, &ui.MeterLevels{Warning: 75, Critical: 90}).Label(label).Margin(t.Space(1.5), 0, 0, 0)
+		ui.Meter(c, float64(percent(used, total)), 0, 100, &ui.MeterLevels{Warning: 75, Critical: 90}).Label(label).Margin(t.Space(2), 0, 0, 0)
 	})
 }
 
@@ -308,7 +312,7 @@ func (a *App) usageChart(c *ui.Context, t *ui.Theme) {
 	}
 	y := chart.NewLinear(0, maxCPU).Nice(3)
 	y.Format = func(v float64) string { return formatCPU(int64(v)) }
-	card(c, t).Children(func() {
+	card(c, t).Gap(t.Space(2)).Children(func() {
 		ui.Row(c).Children(func() {
 			ui.Text(c, "CPU 趋势").Bold()
 			ui.Spacer(c)
@@ -330,12 +334,12 @@ func (a *App) usageChart(c *ui.Context, t *ui.Theme) {
 					prevX, prevY = px, py
 				}
 			})
-		}).Height(120).Gap(6).Label("CPU 趋势")
+		}).Height(120).Gap(t.Space(2)).Label("CPU 趋势")
 	})
 }
 
 func (a *App) healthCard(c *ui.Context, t *ui.Theme) {
-	card(c, t).Children(func() {
+	card(c, t).Gap(t.Space(2)).Children(func() {
 		ui.Row(c).Children(func() {
 			ui.Text(c, "工作负载健康").Bold()
 			ui.Spacer(c)
@@ -354,14 +358,14 @@ func (a *App) healthCard(c *ui.Context, t *ui.Theme) {
 				continue
 			}
 			count++
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
 				statusBadge(c, t, d.Status, d.Tone)
 				ui.Text(c, d.Name).Font("monospace").SingleLine().Grow(1)
 				ui.Text(c, d.Namespace).TextColor(t.TextMuted).FontSize(t.FontSize - 2)
 			})
 		}
 		if count == 0 {
-			ui.Row(c).Gap(6).Children(func() {
+			ui.Row(c).Gap(t.Space(2)).Children(func() {
 				iconEl(c, "check").TextColor(t.Success)
 				ui.Text(c, "所有 Deployment 均处于就绪状态").TextColor(t.TextMuted)
 			})
@@ -371,7 +375,7 @@ func (a *App) healthCard(c *ui.Context, t *ui.Theme) {
 }
 
 func (a *App) nodeCard(c *ui.Context, t *ui.Theme) {
-	card(c, t).Children(func() {
+	card(c, t).Gap(t.Space(2)).Children(func() {
 		ui.Row(c).Children(func() {
 			ui.Text(c, "节点").Bold()
 			ui.Spacer(c)
@@ -385,7 +389,7 @@ func (a *App) nodeCard(c *ui.Context, t *ui.Theme) {
 			if i >= 6 {
 				break
 			}
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
 				statusBadge(c, t, n.Status, n.Tone)
 				ui.Text(c, n.Name).Font("monospace").SingleLine().Grow(1)
 			})
@@ -394,14 +398,14 @@ func (a *App) nodeCard(c *ui.Context, t *ui.Theme) {
 }
 
 func (a *App) warningCard(c *ui.Context, t *ui.Theme) {
-	card(c, t).Children(func() {
+	card(c, t).Gap(t.Space(2)).Children(func() {
 		ui.Row(c).Children(func() {
 			ui.Text(c, "最近 Warning 事件").Bold()
 			ui.Spacer(c)
 			ui.Button(c, "查看事件").OnClick(func() { a.router.Push("/events") })
 		})
 		if len(a.overview.Warnings) == 0 {
-			ui.Row(c).Gap(6).Children(func() {
+			ui.Row(c).Gap(t.Space(2)).Children(func() {
 				iconEl(c, "check").TextColor(t.Success)
 				ui.Text(c, "没有 Warning 事件").TextColor(t.TextMuted)
 			})
@@ -413,7 +417,7 @@ func (a *App) warningCard(c *ui.Context, t *ui.Theme) {
 			}
 			ui.Row(c).Gap(8).AlignItems(ui.Start).Children(func() {
 				iconEl(c, "triangle-alert").TextColor(t.Warning).FontSize(t.FontSize)
-				ui.Column(c).Gap(2).Grow(1).Children(func() {
+				ui.Column(c).Gap(4).Grow(1).Children(func() {
 					ui.Text(c, e.Reason).Bold().SingleLine()
 					ui.Text(c, e.Message).TextColor(t.TextMuted).FontSize(t.FontSize - 1).MaxLines(2)
 				})

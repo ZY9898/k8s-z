@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 	"sync"
 	"time"
 
@@ -57,9 +56,6 @@ func NewStore(dir string) (*Store, error) {
 	}
 	return s, nil
 }
-
-// Dir returns the store's directory.
-func (s *Store) Dir() string { return s.dir }
 
 func (s *Store) profilesPath() string { return filepath.Join(s.dir, "clusters.json") }
 
@@ -377,14 +373,4 @@ func (s *Store) save() error {
 		return err
 	}
 	return os.Rename(tmp, s.profilesPath())
-}
-
-// SanitizeName makes a profile display name from a context, removing
-// whitespace that would make a menu row awkward.
-func SanitizeName(s string) string {
-	s = strings.TrimSpace(s)
-	if s == "" {
-		return "未命名集群"
-	}
-	return s
 }

@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"encoding/json"
@@ -20,8 +20,7 @@ func dr(group, version, resource, kind string, namespaced bool) model.ResourceTy
 	return model.ResourceType{
 		Group: group, Version: version, Resource: resource, Kind: kind,
 		Namespaced: namespaced, Preferred: true,
-		APIVersion: apiVersion, GroupPretty: splitGroup(group),
-		Verbs: []string{"get", "list", "create", "update", "patch", "delete"},
+		APIVersion: apiVersion,
 	}
 }
 
@@ -366,11 +365,4 @@ func demoDetail(rt model.ResourceType, row model.Row) (*model.ResourceSummary, [
 		related = append(related, model.RelatedGroup{Title: "所有者", Rows: []model.Row{{Name: "web-7d9f8c6b5", Namespace: row.Namespace, Status: "ReplicaSet", Tone: "info"}}})
 	}
 	return s, events, related
-}
-
-func rowCell(r model.Row, i int) string {
-	if i >= 0 && i < len(r.Cells) {
-		return r.Cells[i]
-	}
-	return ""
 }

@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -101,20 +101,20 @@ func (a *App) inspector(c *ui.Context, t *ui.Theme) {
 	}
 	row := a.selectedRow
 	ui.Column(c).Fill().Background(t.Background).Border(1, t.Border).Children(func() {
-		ui.Column(c).Gap(t.Space(1.5)).Padding(t.Space(3)).Children(func() {
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Column(c).Gap(t.Space(2)).Padding(t.Space(4)).Children(func() {
+			ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
 				name, family := resourceIcon(a.currentRT.Kind, a.currentRT.Resource)
 				iconEl(c, name).FontSize(20).TextColor(resourceColor(t, family))
-				ui.Column(c).Gap(1).Grow(1).Children(func() {
+				ui.Column(c).Gap(4).Grow(1).Children(func() {
 					ui.Text(c, kindLabel(a.currentRT.Kind)).FontSize(t.FontSize - 1).TextColor(t.TextMuted)
 					ui.Text(c, row.Name).FontSize(15).Bold().Font("monospace").SingleLine().Selectable()
 				})
 				if row.Namespace != "" {
 					badgeText(c, t, row.Namespace)
 				}
-				ui.Button(c, "").Children(func() { iconEl(c, "x") }).Label("关闭详情").Tooltip("关闭").OnClick(func() { a.requestCloseDetail() })
+				smallIconButton(c, "x", "关闭详情", "关闭", func() { a.requestCloseDetail() })
 			})
-			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+			ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
 				statusBadge(c, t, row.Status, row.Tone)
 				if !row.CreatedAt.IsZero() {
 					muted(c, t, "创建于 "+formatAge(row.CreatedAt)+"前")
@@ -156,10 +156,10 @@ func (a *App) inspector(c *ui.Context, t *ui.Theme) {
 			}
 		}
 		if a.detailTab == 1 || a.detailTab >= 4 {
-			ui.Column(c).Grow(1).Padding(t.Space(3)).Children(content)
+			ui.Column(c).Grow(1).Padding(t.Space(4)).Children(content)
 		} else {
 			ui.Scroll(c.Key("inspector-scroll")).Grow(1).Children(func() {
-				ui.Column(c).Gap(t.Space(3)).Padding(t.Space(3)).Children(content)
+				ui.Column(c).Gap(t.Space(6)).Padding(t.Space(4)).Children(content)
 			})
 		}
 	})
@@ -242,7 +242,7 @@ func (a *App) detailOverview(c *ui.Context, t *ui.Theme) {
 		return
 	}
 	s := a.summary
-	ui.Column(c).Gap(t.Space(1.5)).Children(func() {
+	ui.Column(c).Gap(t.Space(2)).Children(func() {
 		section(c, t, "元数据")
 		kvRow(c, t, "API Version", s.APIVersion, true)
 		kvRow(c, t, "Kind", s.Kind, false)
@@ -254,7 +254,7 @@ func (a *App) detailOverview(c *ui.Context, t *ui.Theme) {
 		kvRow(c, t, "所有者", ownerText(s.Owner), false)
 	})
 	if len(s.Fields) > 0 {
-		ui.Column(c).Gap(t.Space(1.5)).Children(func() {
+		ui.Column(c).Gap(t.Space(2)).Children(func() {
 			section(c, t, "状态与配置")
 			for _, f := range s.Fields {
 				kvRow(c, t, f.Label, f.Value, f.Mono)
@@ -262,13 +262,13 @@ func (a *App) detailOverview(c *ui.Context, t *ui.Theme) {
 		})
 	}
 	if len(s.Containers) > 0 {
-		ui.Column(c).Gap(t.Space(1.5)).Children(func() {
+		ui.Column(c).Gap(t.Space(2)).Children(func() {
 			section(c, t, "容器")
 			for _, ct := range s.Containers {
 				ct := ct
 				card(c, t).Children(func() {
 					ui.Column(c).Gap(4).Children(func() {
-						ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+						ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
 							ui.Text(c, ct.Name).Bold().Font("monospace").SingleLine()
 							if ct.Init {
 								statusBadge(c, t, "init", "info")
@@ -295,7 +295,7 @@ func (a *App) detailOverview(c *ui.Context, t *ui.Theme) {
 		})
 	}
 	if len(s.Conditions) > 0 {
-		ui.Column(c).Gap(t.Space(1.5)).Children(func() {
+		ui.Column(c).Gap(t.Space(2)).Children(func() {
 			section(c, t, "Conditions")
 			for _, cond := range s.Conditions {
 				tone := "muted"
@@ -310,7 +310,7 @@ func (a *App) detailOverview(c *ui.Context, t *ui.Theme) {
 				ui.Row(c).Gap(8).AlignItems(ui.Start).Children(func() {
 					ui.Text(c, cond.Type).Bold().Width(130).Shrink(0)
 					statusBadge(c, t, cond.Status, tone)
-					ui.Column(c).Gap(2).Grow(1).Children(func() {
+					ui.Column(c).Gap(4).Grow(1).Children(func() {
 						if cond.Reason != "" {
 							ui.Text(c, cond.Reason).FontSize(t.FontSize - 1)
 						}
@@ -326,7 +326,7 @@ func (a *App) detailOverview(c *ui.Context, t *ui.Theme) {
 		})
 	}
 	if len(s.SecretData) > 0 {
-		ui.Column(c).Gap(t.Space(1.5)).Children(func() {
+		ui.Column(c).Gap(t.Space(2)).Children(func() {
 			ui.Row(c).Children(func() {
 				section(c, t, "Secret 数据")
 				ui.Spacer(c)
@@ -348,7 +348,7 @@ func (a *App) detailOverview(c *ui.Context, t *ui.Theme) {
 		})
 	}
 	if len(s.Labels) > 0 || len(s.Annotations) > 0 {
-		ui.Column(c).Gap(t.Space(1.5)).Children(func() {
+		ui.Column(c).Gap(t.Space(2)).Children(func() {
 			section(c, t, "标签与注解")
 			if len(s.Labels) > 0 {
 				kvRow(c, t, "Labels", mapText(s.Labels), true)
@@ -393,14 +393,14 @@ func (a *App) detailEvents(c *ui.Context, t *ui.Theme) {
 		emptyState(c, t, "activity", "没有事件", "这个对象暂时没有关联的 Kubernetes 事件。", "", nil)
 		return
 	}
-	ui.Column(c).Gap(t.Space(1.5)).Children(func() {
+	ui.Column(c).Gap(t.Space(2)).Children(func() {
 		for _, e := range a.events {
 			tone := "info"
 			if e.Type == "Warning" {
 				tone = "warning"
 			}
-			ui.Column(c).Gap(3).Padding(t.Space(1.5), 0).Children(func() {
-				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Column(c).Gap(t.Space(2)).Padding(t.Space(1), 0).Children(func() {
+				ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
 					statusBadge(c, t, e.Type, tone)
 					ui.Text(c, e.Reason).Bold()
 					ui.Spacer(c)
@@ -438,7 +438,7 @@ func (a *App) detailRelated(c *ui.Context, t *ui.Theme) {
 				ui.Text(c, group.Error).FontSize(t.FontSize - 1).TextColor(t.Danger).MaxLines(2)
 			}
 			for _, row := range group.Rows {
-				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+				ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
 					statusBadge(c, t, row.Status, row.Tone)
 					ui.Text(c, row.Name).Font("monospace").FontSize(t.FontSize - 1).SingleLine().Grow(1)
 					if row.Namespace != "" {

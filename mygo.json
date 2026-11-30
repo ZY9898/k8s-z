@@ -2,5 +2,8 @@
   "name": "K8s-Z",
   "identifier": "com.k8sz.app",
   "version": "0.1.0",
+  "copyright": "Copyright © 2026 The K8s-Z Authors",
+  "license": "Apache-2.0",
+  "main": "./cmd/k8s-z",
   "out": "build"
 }

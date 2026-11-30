@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -28,8 +28,8 @@ func (a *App) yamlTab(c *ui.Context, t *ui.Theme) {
 		spinnerRow(c, "准备编辑器…")
 		return
 	}
-	ui.Column(c).Gap(t.Space(1.5)).Children(func() {
-		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+	ui.Column(c).Gap(t.Space(2)).Children(func() {
+		ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
 			if a.yamlEditing {
 				statusBadge(c, t, "未保存", "warning")
 				labeledButton(c, "save", "保存", "服务端 apply", func() { a.applyEditedYAML() })
@@ -65,12 +65,12 @@ func (a *App) yamlTab(c *ui.Context, t *ui.Theme) {
 		}
 		ed := editor.View(c, a.yamlState)
 		_, hh := c.Size()
-		h := hh - 250
-		if h < 260 {
-			h = 260
+		h := hh - 360
+		if h < 240 {
+			h = 240
 		}
-		if h > 640 {
-			h = 640
+		if h > 560 {
+			h = 560
 		}
 		ed.Grow(1).Height(h).Border(1, t.Border).Radius(t.Radius)
 	})
@@ -102,7 +102,7 @@ func (a *App) diffModal(c *ui.Context, t *ui.Theme) {
 		h = ch - 100
 	}
 	ui.Modal(c, &a.diffOpen, func() {
-		ui.Column(c).Width(w).Height(h).Padding(t.Space(4)).Gap(t.Space(2)).Background(t.Background).Radius(t.Radius+4).Border(1, t.Border).Children(func() {
+		ui.Column(c).Width(w).Height(h).Padding(t.Space(6)).Gap(t.Space(4)).Background(t.Background).Radius(t.Radius+4).Border(1, t.Border).LineHeight(1.5).Children(func() {
 			ui.Row(c).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, "YAML 差异").FontSize(16).Bold()
 				ui.Spacer(c)
@@ -196,6 +196,10 @@ func (a *App) openCreate(rt model.ResourceType) {
 }
 
 func (a *App) createPage(c *ui.Context, t *ui.Theme) {
+	pageBody(c, t, func() { a.createPageBody(c, t) })
+}
+
+func (a *App) createPageBody(c *ui.Context, t *ui.Theme) {
 	if a.createState == nil || a.createBuffer == nil {
 		a.openCreate(a.currentRT)
 	}
@@ -204,24 +208,28 @@ func (a *App) createPage(c *ui.Context, t *ui.Theme) {
 		labeledButton(c, "check", "验证", "dry-run 校验", func() { a.validateCreate() })
 		ui.Button(c, "取消").OnClick(func() { a.router.Back() })
 	})
-	ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Padding(t.Space(2), 0, t.Space(2), 0).Children(func() {
-		templates := templateNames()
-		if a.createTemplateName == "" {
-			a.createTemplateName = templates[0]
-		}
-		if ui.Select(c, &a.createTemplateName, templates).Label("模板").Width(180).Changed() {
-			a.useTemplate(a.createTemplateName)
-		}
-		ui.Spacer(c)
-		if a.createBusy {
-			ui.Spinner(c)
-		}
-		badgeText(c, t, "Cmd/Ctrl+Enter 应用")
+	toolbarCard(c, t).Children(func() {
+		ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
+			templates := templateNames()
+			if a.createTemplateName == "" {
+				a.createTemplateName = templates[0]
+			}
+			if ui.Select(c, &a.createTemplateName, templates).Label("模板").Width(180).Changed() {
+				a.useTemplate(a.createTemplateName)
+			}
+			ui.Spacer(c)
+			if a.createBusy {
+				ui.Spinner(c)
+			}
+			badgeText(c, t, "Cmd/Ctrl+Enter 应用")
+		})
 	})
 	if a.createErr != "" {
 		inlineError(c, t, fmt.Errorf("%s", a.createErr), "", nil)
 	}
-	editor.View(c, a.createState).Fill().Border(1, t.Border).Radius(t.Radius)
+	dataCard(c, t).Grow(1).Children(func() {
+		editor.View(c, a.createState).Fill()
+	})
 }
 
 func templateForNamespace(tmpl, namespace string) string {

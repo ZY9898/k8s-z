@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -30,7 +30,7 @@ func (a *App) deleteModal(c *ui.Context, t *ui.Theme) {
 	row := a.deleteTarget
 	needName := a.currentRT.Kind == "Namespace"
 	ui.Modal(c, &a.deleteOpen, func() {
-		ui.Column(c).Width(480).Padding(t.Space(6)).Gap(t.Space(3)).Background(t.Background).Radius(t.Radius+4).Border(1, t.Border).Children(func() {
+		ui.Column(c).Width(480).Padding(t.Space(6)).Gap(t.Space(4)).Background(t.Background).Radius(t.Radius+4).Border(1, t.Border).LineHeight(1.5).Children(func() {
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 				iconEl(c, "trash-2").TextColor(t.Danger)
 				ui.Text(c, "删除 "+kindLabel(a.currentRT.Kind)).FontSize(17).Bold()
@@ -44,7 +44,7 @@ func (a *App) deleteModal(c *ui.Context, t *ui.Theme) {
 			if a.deleteErr != "" {
 				inlineError(c, t, fmt.Errorf("%s", a.deleteErr), "", nil)
 			}
-			ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
+			ui.Row(c).Gap(t.Space(3)).Justify(ui.End).Children(func() {
 				ui.Button(c, "取消").OnClick(func() { a.deleteOpen = false })
 				del := ui.Button(c, "").Children(func() {
 					ui.Text(c, "删除")
@@ -147,7 +147,7 @@ func (a *App) scaleModal(c *ui.Context, t *ui.Theme) {
 	}
 	row := a.scaleTarget
 	ui.Modal(c, &a.scaleOpen, func() {
-		ui.Column(c).Width(420).Padding(t.Space(6)).Gap(t.Space(3)).Background(t.Background).Radius(t.Radius+4).Border(1, t.Border).Children(func() {
+		ui.Column(c).Width(420).Padding(t.Space(6)).Gap(t.Space(4)).Background(t.Background).Radius(t.Radius+4).Border(1, t.Border).LineHeight(1.5).Children(func() {
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 				iconEl(c, "trending-up").TextColor(t.Accent)
 				ui.Text(c, "调整副本数").FontSize(17).Bold()
@@ -156,11 +156,11 @@ func (a *App) scaleModal(c *ui.Context, t *ui.Theme) {
 			ui.Text(c, "Deployment 的 HPA 如果正在管理副本数，手动修改可能被覆盖。").FontSize(t.FontSize - 1).TextColor(t.TextMuted)
 			ui.Field(c, "副本数", func() {
 				ui.NumberInput(c, &a.scaleValue, 0, 1000, 1).AutoFocus()
-			})
+			}).Gap(t.Space(2))
 			if a.scaleErr != "" {
 				inlineError(c, t, fmt.Errorf("%s", a.scaleErr), "", nil)
 			}
-			ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
+			ui.Row(c).Gap(t.Space(3)).Justify(ui.End).Children(func() {
 				ui.Button(c, "取消").OnClick(func() { a.scaleOpen = false })
 				primaryButton(c, "check", "应用", func() { a.performScale() })
 				if a.scaleBusy {
@@ -387,7 +387,7 @@ func (a *App) portForwardModal(c *ui.Context, t *ui.Theme) {
 	}
 	row := a.pfTarget
 	ui.Modal(c, &a.pfOpen, func() {
-		ui.Column(c).Width(460).Padding(t.Space(6)).Gap(t.Space(3)).Background(t.Background).Radius(t.Radius+4).Border(1, t.Border).Children(func() {
+		ui.Column(c).Width(460).Padding(t.Space(6)).Gap(t.Space(4)).Background(t.Background).Radius(t.Radius+4).Border(1, t.Border).LineHeight(1.5).Children(func() {
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 				iconEl(c, "network").TextColor(t.Accent)
 				ui.Text(c, "端口转发").FontSize(17).Bold()
@@ -397,15 +397,15 @@ func (a *App) portForwardModal(c *ui.Context, t *ui.Theme) {
 			ui.Form(c, func() {
 				ui.Field(c, "本地端口", func() {
 					ui.NumberInput(c, &a.pfLocal, 0, 65535, 1)
-				}).Description("0 表示自动选择可用端口")
+				}).Description("0 表示自动选择可用端口").Gap(t.Space(2))
 				ui.Field(c, "目标端口", func() {
 					ui.NumberInput(c, &a.pfRemote, 1, 65535, 1)
-				})
-			})
+				}).Gap(t.Space(2))
+			}).Gap(t.Space(4))
 			if a.pfErr != "" {
 				inlineError(c, t, fmt.Errorf("%s", a.pfErr), "", nil)
 			}
-			ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
+			ui.Row(c).Gap(t.Space(3)).Justify(ui.End).Children(func() {
 				ui.Button(c, "取消").OnClick(func() { a.pfOpen = false })
 				primaryButton(c, "play", "开始转发", func() { a.performPortForward() })
 				if a.pfBusy {
@@ -458,6 +458,10 @@ func (a *App) performPortForward() {
 }
 
 func (a *App) forwardsPage(c *ui.Context, t *ui.Theme) {
+	pageBody(c, t, func() { a.forwardsPageBody(c, t) })
+}
+
+func (a *App) forwardsPageBody(c *ui.Context, t *ui.Theme) {
 	list := a.forwards.List(a.currentID)
 	pageHeader(c, t, "端口转发", "监听 127.0.0.1；关闭应用时全部停止。", func() {
 		labeledButton(c, "refresh-cw", "刷新", "刷新列表", func() { a.invalidate() })
@@ -471,13 +475,13 @@ func (a *App) forwardsPage(c *ui.Context, t *ui.Theme) {
 		return
 	}
 	ui.Scroll(c.Key("forwards")).Fill().Children(func() {
-		ui.Column(c).Gap(t.Space(2)).Children(func() {
+		ui.Column(c).Gap(t.Space(4)).Children(func() {
 			for _, f := range list {
 				f := f
 				card(c, t).Children(func() {
 					ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
 						iconEl(c, "network").TextColor(t.Accent)
-						ui.Column(c).Gap(2).Grow(1).Children(func() {
+						ui.Column(c).Gap(4).Grow(1).Children(func() {
 							ui.Text(c, fmt.Sprintf("127.0.0.1:%d → %s:%d", f.LocalPort, f.Pod, f.RemotePort)).Font("monospace").Bold().Selectable()
 							ui.Text(c, f.Namespace+" · "+f.Pod).FontSize(t.FontSize - 1).TextColor(t.TextMuted)
 						})

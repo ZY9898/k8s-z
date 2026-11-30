@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -12,6 +12,10 @@ import (
 )
 
 func (a *App) apiResourcesPage(c *ui.Context, t *ui.Theme) {
+	pageBody(c, t, func() { a.apiResourcesPageBody(c, t) })
+}
+
+func (a *App) apiResourcesPageBody(c *ui.Context, t *ui.Theme) {
 	pageHeader(c, t, "API 资源", "集群提供的全部 API 组、版本和资源，包括 CRD。", func() {
 		labeledButton(c, "refresh-cw", "刷新 Discovery", "重新发现 API 资源", func() {
 			c := a.manager.Cached(a.currentID)
@@ -27,10 +31,16 @@ func (a *App) apiResourcesPage(c *ui.Context, t *ui.Theme) {
 		spinnerRow(c, "正在发现 API 资源…")
 		return
 	}
-	ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Padding(t.Space(2), 0, t.Space(2), 0).Children(func() {
-		ui.SearchField(c, &a.apiFilter).Placeholder("过滤 group、kind 或 resource").Label("过滤 API 资源").Width(360)
-		ui.Spacer(c)
-		muted(c, t, fmt.Sprintf("%d 个资源", len(a.allResources)))
+	toolbarCard(c, t).Children(func() {
+		ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
+			ui.SearchField(c, &a.apiFilter).Placeholder("过滤 group、kind 或 resource").Label("过滤 API 资源").Width(360)
+			ui.Spacer(c)
+			muted(c, t, fmt.Sprintf("%d 个资源", len(a.allResources)))
+			if len(a.allResources) > 0 {
+				ui.Spacer(c)
+				badgeText(c, t, "双击行打开")
+			}
+		})
 	})
 	rows := a.filteredAPIResources()
 	if len(rows) == 0 {
@@ -40,7 +50,7 @@ func (a *App) apiResourcesPage(c *ui.Context, t *ui.Theme) {
 	if a.apiTable == nil {
 		a.apiTable = &tableUI{selected: -1}
 		a.apiTable.list.Selected = &a.apiTable.selected
-		a.apiTable.list.RowHeight = 34
+		a.apiTable.list.RowHeight = 48
 		a.apiTable.list.RoundRows = true
 	}
 	cols := []ui.TableColumn{
@@ -49,49 +59,51 @@ func (a *App) apiResourcesPage(c *ui.Context, t *ui.Theme) {
 		{Title: "Kind", ID: "kind", Width: 200},
 		{Title: "Resource", ID: "resource", Width: 230},
 		{Title: "范围", ID: "scope", Width: 90},
-		{Title: "", ID: "open", Width: 70, Fixed: true},
+		{Title: "操作", ID: "open", Width: 88, Fixed: true},
 	}
 	visible := rows
-	table := ui.Table(c, &a.apiTable.list, cols, len(visible), func(rowIndex, colIndex int) {
-		if rowIndex < 0 || rowIndex >= len(visible) {
-			return
-		}
-		rt := visible[rowIndex]
-		switch colIndex {
-		case 0:
-			group := rt.Group
-			if group == "" {
-				group = "core"
+	dataCard(c, t).Grow(1).Children(func() {
+		table := ui.Table(c, &a.apiTable.list, cols, len(visible), func(rowIndex, colIndex int) {
+			if rowIndex < 0 || rowIndex >= len(visible) {
+				return
 			}
-			ui.Text(c, group).Font("monospace").FontSize(t.FontSize - 1).SingleLine()
-		case 1:
-			ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, rt.Version).Font("monospace").FontSize(t.FontSize - 1)
-				if rt.Preferred {
-					statusBadge(c, t, "preferred", "info")
+			rt := visible[rowIndex]
+			switch colIndex {
+			case 0:
+				group := rt.Group
+				if group == "" {
+					group = "core"
 				}
-			})
-		case 2:
-			ui.Text(c, rt.Kind).Bold().SingleLine()
-		case 3:
-			ui.Text(c, rt.Resource).Font("monospace").FontSize(t.FontSize - 1)
-		case 4:
-			if rt.Namespaced {
-				ui.Text(c, "命名空间").TextColor(t.TextMuted)
-			} else {
-				ui.Text(c, "集群").TextColor(t.TextMuted)
+				ui.Text(c, group).Font("monospace").FontSize(t.FontSize - 1).SingleLine()
+			case 1:
+				ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
+					ui.Text(c, rt.Version).Font("monospace").FontSize(t.FontSize - 1)
+					if rt.Preferred {
+						statusBadge(c, t, "preferred", "info")
+					}
+				})
+			case 2:
+				ui.Text(c, rt.Kind).Bold().SingleLine()
+			case 3:
+				ui.Text(c, rt.Resource).Font("monospace").FontSize(t.FontSize - 1)
+			case 4:
+				if rt.Namespaced {
+					ui.Text(c, "命名空间").TextColor(t.TextMuted)
+				} else {
+					ui.Text(c, "集群").TextColor(t.TextMuted)
+				}
+			case 5:
+				ui.Button(c, "打开").OnClick(func() { a.openResourceType(rt) })
 			}
-		case 5:
-			ui.Button(c, "打开").OnClick(func() { a.openResourceType(rt) })
+		}).Grow(1)
+		table.Changed()
+		if a.apiTable.selected >= 0 && a.apiTable.selected < len(visible) {
+			// A click selects; a double click or Enter opens.
 		}
-	}).Grow(1)
-	table.Changed()
-	if a.apiTable.selected >= 0 && a.apiTable.selected < len(visible) {
-		// A click selects; a double click or Enter opens.
-	}
-	if table.Submitted() && a.apiTable.selected >= 0 && a.apiTable.selected < len(visible) {
-		a.openResourceType(visible[a.apiTable.selected])
-	}
+		if table.Submitted() && a.apiTable.selected >= 0 && a.apiTable.selected < len(visible) {
+			a.openResourceType(visible[a.apiTable.selected])
+		}
+	})
 }
 
 func (a *App) openResourceType(rt model.ResourceType) {

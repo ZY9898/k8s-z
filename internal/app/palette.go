@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"strings"
@@ -95,7 +95,7 @@ func (a *App) commandPalette(c *ui.Context, t *ui.Theme) {
 		return
 	}
 	ui.Modal(c, &a.commandOpen, func() {
-		ui.Column(c).Width(620).MaxHeightPercent(72).Background(t.Background).Radius(t.Radius+4).Border(1, t.Border).Padding(t.Space(3)).Gap(t.Space(2)).Children(func() {
+		ui.Column(c).Width(620).MaxHeightPercent(72).Background(t.Background).Radius(t.Radius+4).Border(1, t.Border).LineHeight(1.5).Padding(t.Space(6)).Gap(t.Space(4)).Children(func() {
 			search := ui.SearchField(c, &a.commandQuery).Placeholder("输入命令、资源或集群…").Label("命令面板").AutoFocus()
 			search.OnChange(func() { a.filterCommands() })
 			if search.Submitted() {
@@ -112,11 +112,11 @@ func (a *App) commandPalette(c *ui.Context, t *ui.Theme) {
 					return
 				}
 				it := items[i]
-				ui.Row(c).Gap(10).AlignItems(ui.Center).Padding(t.Space(1.5), t.Space(2)).Radius(t.Radius).OnClick(func() {
+				ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Padding(t.Space(2), t.Space(2)).Radius(t.Radius).OnClick(func() {
 					a.runCommand(i)
 				}).Children(func() {
 					iconEl(c, it.Icon).TextColor(t.TextMuted)
-					ui.Column(c).Gap(1).Grow(1).Children(func() {
+					ui.Column(c).Gap(4).Grow(1).Children(func() {
 						ui.Text(c, it.Label).Bold().SingleLine()
 						if it.Hint != "" {
 							ui.Text(c, it.Hint).FontSize(t.FontSize - 2).TextColor(t.TextMuted).SingleLine()
@@ -128,7 +128,7 @@ func (a *App) commandPalette(c *ui.Context, t *ui.Theme) {
 			if list.Submitted() {
 				a.runCommand(a.paletteSel)
 			}
-			ui.Row(c).Gap(8).Children(func() {
+			ui.Row(c).Gap(t.Space(3)).Children(func() {
 				muted(c, t, "↑↓ 选择 · Enter 执行 · Esc 关闭")
 				ui.Spacer(c)
 				badgeText(c, t, "Cmd/Ctrl+K")

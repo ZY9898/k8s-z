@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"image/png"
@@ -24,6 +24,7 @@ func TestWelcomeView(t *testing.T) {
 	if !tt.HasText("导入 kubeconfig") {
 		t.Fatalf("welcome view has no import action: %q", tt.Texts())
 	}
+	_ = os.MkdirAll("/tmp/opencode", 0o755)
 	f, err := os.Create("/tmp/opencode/welcome.png")
 	if err == nil {
 		defer f.Close()

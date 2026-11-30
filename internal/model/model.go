@@ -26,11 +26,10 @@ type Profile struct {
 
 // ConnectionStatus is what the app knows about a cluster connection.
 type ConnectionStatus struct {
-	State     string    `json:"state"` // unknown, connecting, ok, error
-	Version   string    `json:"version"`
-	LatencyMS int64     `json:"latencyMs"`
-	Error     string    `json:"error"`
-	CheckedAt time.Time `json:"checkedAt"`
+	State     string `json:"state"` // unknown, connecting, ok, error
+	Version   string `json:"version"`
+	LatencyMS int64  `json:"latencyMs"`
+	Error     string `json:"error"`
 }
 
 // ClusterInfo is a profile with its latest connection status.
@@ -53,32 +52,14 @@ type ContextInfo struct {
 
 // ResourceType is one API resource the cluster serves.
 type ResourceType struct {
-	Group       string   `json:"group"`
-	Version     string   `json:"version"`
-	Resource    string   `json:"resource"`
-	Kind        string   `json:"kind"`
-	Verbs       []string `json:"verbs"`
-	ShortNames  []string `json:"shortNames"`
-	Categories  []string `json:"categories"`
-	Namespaced  bool     `json:"namespaced"`
-	Preferred   bool     `json:"preferred"`
-	APIVersion  string   `json:"apiVersion"`
-	GroupPretty string   `json:"groupPretty"`
-}
-
-// GVR returns the resource's group, version and name.
-func (r ResourceType) GVR() (group, version, resource string) {
-	return r.Group, r.Version, r.Resource
-}
-
-// Can reports whether the resource supports a verb.
-func (r ResourceType) Can(verb string) bool {
-	for _, v := range r.Verbs {
-		if v == verb {
-			return true
-		}
-	}
-	return false
+	Group      string   `json:"group"`
+	Version    string   `json:"version"`
+	Resource   string   `json:"resource"`
+	Kind       string   `json:"kind"`
+	ShortNames []string `json:"shortNames"`
+	Namespaced bool     `json:"namespaced"`
+	Preferred  bool     `json:"preferred"`
+	APIVersion string   `json:"apiVersion"`
 }
 
 // Column is one column of a resource table.
@@ -125,9 +106,7 @@ type Event struct {
 	Kind      string    `json:"kind"`
 	Name      string    `json:"name"`
 	Namespace string    `json:"namespace"`
-	Component string    `json:"component"`
 	Count     int32     `json:"count"`
-	FirstSeen time.Time `json:"firstSeen"`
 	LastSeen  time.Time `json:"lastSeen"`
 }
 
@@ -194,10 +173,8 @@ type RelatedGroup struct {
 
 // PodUsage is the current usage of one pod.
 type PodUsage struct {
-	Namespace string `json:"namespace"`
-	Name      string `json:"name"`
-	CPU       int64  `json:"cpu"`    // nanocores
-	Memory    int64  `json:"memory"` // bytes
+	CPU    int64 `json:"cpu"`    // nanocores
+	Memory int64 `json:"memory"` // bytes
 }
 
 // ClusterMetrics is the current usage of a cluster.
@@ -208,19 +185,10 @@ type ClusterMetrics struct {
 	CPUCapacity    int64  `json:"cpuCapacity"`    // nanocores
 	MemoryUsage    int64  `json:"memoryUsage"`    // bytes
 	MemoryCapacity int64  `json:"memoryCapacity"` // bytes
-	PodUsage       int64  `json:"podUsage"`
-	PodCapacity    int64  `json:"podCapacity"`
 	Nodes          int    `json:"nodes"`
 	NodesReady     int    `json:"nodesReady"`
 	Pods           int    `json:"pods"`
 	Namespaces     int    `json:"namespaces"`
-}
-
-// NodeMetric is one node's usage.
-type NodeMetric struct {
-	Name        string `json:"name"`
-	CPUUsage    int64  `json:"cpuUsage"`
-	MemoryUsage int64  `json:"memoryUsage"`
 }
 
 // ApplyOptions controls YAML apply.
@@ -279,17 +247,4 @@ type DeleteOptions struct {
 	Propagation string // Background, Foreground, Orphan
 	GracePeriod *int64
 	Force       bool
-}
-
-// ExecOptions selects an exec session.
-type ExecOptions struct {
-	Container string
-	Command   []string
-}
-
-// ResourceRef identifies one object.
-type ResourceRef struct {
-	Type      ResourceType
-	Namespace string
-	Name      string
 }

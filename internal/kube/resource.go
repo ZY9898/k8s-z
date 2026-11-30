@@ -39,19 +39,6 @@ func (c *Cluster) Get(ctx context.Context, rt model.ResourceType, namespace, nam
 	return obj, nil
 }
 
-// GetYAML returns an object as YAML.
-func (c *Cluster) GetYAML(ctx context.Context, rt model.ResourceType, namespace, name string) (string, error) {
-	obj, err := c.Get(ctx, rt, namespace, name)
-	if err != nil {
-		return "", err
-	}
-	data, err := yaml.Marshal(obj.Object)
-	if err != nil {
-		return "", FriendlyError(err)
-	}
-	return string(data), nil
-}
-
 // Summary builds the overview tab.
 func (c *Cluster) Summary(ctx context.Context, rt model.ResourceType, namespace, name string) (*model.ResourceSummary, error) {
 	obj, err := c.Get(ctx, rt, namespace, name)

@@ -1,11 +1,11 @@
-package main
+package app
 
 import (
 	"encoding/json"
-
-	"github.com/egoist/mygo/ui"
 	"os"
 	"path/filepath"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // Settings is the app's small, non-secret preference file.
@@ -52,7 +52,7 @@ func loadSettings(path string) Settings {
 	if s.SidebarWidth <= 0 {
 		s.SidebarWidth = 232
 	}
-	if s.InspectorWidth <= 0 {
+	if s.InspectorWidth <= 0 || s.InspectorWidth > 560 {
 		s.InspectorWidth = 480
 	}
 	if s.Namespaces == nil {

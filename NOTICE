@@ -1,0 +1,16 @@
+K8s-Z
+Copyright 2026 The K8s-Z Authors
+
+This product includes software developed by third parties:
+
+- MyGo (https://github.com/egoist/mygo)
+  Licensed under the MIT License.
+
+- Kubernetes client-go (https://github.com/kubernetes/client-go)
+  Licensed under the Apache License, Version 2.0.
+
+- Lucide icons (https://lucide.dev)
+  Licensed under the ISC License. See internal/app/assets/icons/LICENSE.
+
+- libghostty-vt, provided by MyGo's terminal plugin
+  See the MyGo distribution for its license terms.

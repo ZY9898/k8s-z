@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -127,14 +127,13 @@ type App struct {
 	createErr          string
 	createBusy         bool
 
-	forwardsOpen bool
-	pfOpen       bool
-	pfTarget     model.Row
-	pfService    bool
-	pfLocal      float64
-	pfRemote     float64
-	pfBusy       bool
-	pfErr        string
+	pfOpen    bool
+	pfTarget  model.Row
+	pfService bool
+	pfLocal   float64
+	pfRemote  float64
+	pfBusy    bool
+	pfErr     string
 
 	importOpen  bool
 	importStep  int
@@ -160,7 +159,6 @@ type App struct {
 	paletteList  ui.ListState
 	paletteSel   int
 	commandQuery string
-	commandIndex int
 	commandItems []commandItem
 
 	activePath     string
@@ -168,7 +166,6 @@ type App struct {
 	crdSectionOpen bool
 	clusterSelect  string
 	nsSelect       string
-	routeGen       int
 	detailGen      int
 	closed         atomic.Bool
 }
@@ -248,7 +245,8 @@ type execPanel struct {
 	Cancel     context.CancelFunc
 }
 
-func main() {
+// Run starts the desktop application.
+func Run() {
 	// client-go and its API discovery log warnings to stderr by default.
 	// The app reports actionable failures in its own UI instead.
 	klog.SetOutput(io.Discard)
@@ -306,7 +304,7 @@ func main() {
 			MinHeight:      720,
 			StateKey:       "main",
 			TitleBarStyle:  mygo.TitleBarHidden,
-			TitleBarHeight: 52,
+			TitleBarHeight: 56,
 			Content:        ui.View(a.view),
 		})
 		a.win.OnClosed(func() { a.shutdown() })
@@ -370,7 +368,7 @@ func (a *App) view(c *ui.Context) {
 			}
 		})
 	}
-	ui.Column(c).Fill().Background(t.Background).Children(func() {
+	ui.Column(c).Fill().Background(t.Background).LineHeight(1.5).Children(func() {
 		a.titleBar(c, t)
 		ui.Row(c).Grow(1).AlignItems(ui.Stretch).Children(func() {
 			if a.hasClusters() {
@@ -418,9 +416,11 @@ func (a *App) update(fn func()) {
 
 func (a *App) main(c *ui.Context, t *ui.Theme) {
 	if !a.hasClusters() {
-		a.router.View(c, func(r *ui.Route) {
-			r.Title("K8s-Z")
-			a.welcome(c, t)
+		ui.Column(c).Fill().Padding(t.Space(6)).Children(func() {
+			a.router.View(c, func(r *ui.Route) {
+				r.Title("K8s-Z")
+				a.welcome(c, t)
+			})
 		})
 		return
 	}
@@ -436,66 +436,58 @@ func (a *App) main(c *ui.Context, t *ui.Theme) {
 		return
 	}
 	content := func() {
-		a.router.View(c, func(r *ui.Route) {
-			switch {
-			case r.Match("/overview"):
-				r.Title("概览")
-				a.overviewPage(c, t)
-			case r.Match("/r/{group}/{version}/{resource}"):
-				a.resourcePage(c, t, r)
-			case r.Match("/events"):
-				r.Title("事件")
-				a.eventsPage(c, t)
-			case r.Match("/api-resources"):
-				r.Title("API 资源")
-				a.apiResourcesPage(c, t)
-			case r.Match("/forwards"):
-				r.Title("端口转发")
-				a.forwardsPage(c, t)
-			case r.Match("/settings"):
-				r.Title("设置")
-				a.settingsPage(c, t)
-			case r.Match("/create"):
-				r.Title("创建资源")
-				a.createPage(c, t)
-			case r.Match("/welcome"):
-				r.Title("欢迎")
-				a.welcome(c, t)
-			default:
-				r.Title("概览")
-				a.overviewPage(c, t)
-			}
+		ui.Column(c).Grow(1).Padding(t.Space(6)).Children(func() {
+			a.router.View(c, func(r *ui.Route) {
+				switch {
+				case r.Match("/overview"):
+					r.Title("概览")
+					a.overviewPage(c, t)
+				case r.Match("/r/{group}/{version}/{resource}"):
+					a.resourcePage(c, t, r)
+				case r.Match("/events"):
+					r.Title("事件")
+					a.eventsPage(c, t)
+				case r.Match("/api-resources"):
+					r.Title("API 资源")
+					a.apiResourcesPage(c, t)
+				case r.Match("/forwards"):
+					r.Title("端口转发")
+					a.forwardsPage(c, t)
+				case r.Match("/settings"):
+					r.Title("设置")
+					a.settingsPage(c, t)
+				case r.Match("/create"):
+					r.Title("创建资源")
+					a.createPage(c, t)
+				case r.Match("/welcome"):
+					r.Title("欢迎")
+					a.welcome(c, t)
+				default:
+					r.Title("概览")
+					a.overviewPage(c, t)
+				}
+			})
 		})
 	}
 	if a.hasSelection {
 		width, _ := c.Size()
 		total := width - a.settings.SidebarWidth
-		if total < 900 {
+		if total < 1200 {
 			// A narrow window gets the inspector as a full page rather than
-			// squeezing the table into an unreadable strip.
-			a.inspector(c, t)
+			// squeezing the table and its filters into an unreadable strip.
+			ui.Column(c).Fill().Padding(t.Space(6)).Children(func() { a.inspector(c, t) })
 			return
 		}
 		a.splitFirst = total - a.settings.InspectorWidth
-		if a.splitFirst < 360 {
-			a.splitFirst = 360
+		if a.splitFirst < 560 {
+			a.splitFirst = 560
 		}
 		if a.splitFirst > total-360 {
 			a.splitFirst = total - 360
 		}
-		sp := ui.Split(c, &a.splitFirst, content, func() {
+		ui.Split(c, &a.splitFirst, content, func() {
 			a.inspector(c, t)
 		}).Fill()
-		if sp.Changed() {
-			a.settings.InspectorWidth = total - a.splitFirst
-			if a.settings.InspectorWidth < 360 {
-				a.settings.InspectorWidth = 360
-			}
-			if a.settings.InspectorWidth > 760 {
-				a.settings.InspectorWidth = 760
-			}
-			a.saveSettings()
-		}
 	} else {
 		content()
 	}
@@ -504,10 +496,10 @@ func (a *App) main(c *ui.Context, t *ui.Theme) {
 func (a *App) titleBar(c *ui.Context, t *ui.Theme) {
 	bar := c.TitleBar()
 	height := bar.Height
-	if height < 52 {
-		height = 52
+	if height < 56 {
+		height = 56
 	}
-	ui.Row(c).Height(height).Padding(0, bar.Right+12, 0, bar.Left+12).DragWindow().AlignItems(ui.Center).Gap(t.Space(2)).Children(func() {
+	ui.Row(c).Height(height).Background(t.Surface).Padding(0, bar.Right+24, 0, bar.Left+24).DragWindow().AlignItems(ui.Center).Gap(t.Space(3)).Children(func() {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			iconEl(c, "k8sz").FontSize(22).TextColor(t.Accent)
 			ui.Text(c, "K8s-Z").FontSize(15).Bold()
@@ -540,7 +532,7 @@ func (a *App) clusterPicker(c *ui.Context, t *ui.Theme) {
 	if a.clusterSelect == "" || !containsString(names, a.clusterSelect) {
 		a.clusterSelect = current
 	}
-	ui.Select(c, &a.clusterSelect, names).Label("集群").Width(190).Changed()
+	ui.Select(c, &a.clusterSelect, names).Label("集群").Width(192).Changed()
 	if a.clusterSelect != current {
 		for _, cl := range a.clusters {
 			if a.clusterDisplay(cl) == a.clusterSelect {
@@ -615,7 +607,7 @@ func (a *App) namespacePicker(c *ui.Context, t *ui.Theme) {
 	if a.nsSelect == "" || !containsString(names, a.nsSelect) {
 		a.nsSelect = a.namespaceChoice()
 	}
-	ui.Select(c, &a.nsSelect, names).Label("命名空间").Width(170).Changed()
+	ui.Select(c, &a.nsSelect, names).Label("命名空间").Width(168).Changed()
 	if a.nsSelect != a.namespaceChoice() {
 		if a.nsSelect == "全部命名空间" {
 			a.namespace = ""
@@ -722,7 +714,7 @@ func (a *App) sidebar(c *ui.Context, t *ui.Theme) {
 		ui.SidebarSection(c, "应用", nil, func() {
 			ui.SidebarItem(c, "/settings", icon("settings"), "设置")
 		})
-	}).Width(a.settings.SidebarWidth).Changed()
+	}).Width(a.settings.SidebarWidth).Padding(t.Space(4)).Changed()
 	if page != a.router.Path() {
 		a.router.Push(page)
 	}
@@ -854,6 +846,15 @@ func (a *App) switchCluster(id string) {
 		a.clearDetail()
 		a.allResources = demoResources()
 		a.resources = demoResources()
+		a.overview = demoOverview()
+		a.metricSamples = demoMetricSamples()
+		a.overviewLoading = false
+		a.overviewErr = ""
+		a.allEventRows = demoEvents()
+		a.rebuildEvents()
+		a.eventsLoading = false
+		a.eventsErr = ""
+		a.eventsWarning = ""
 		a.loadClusters()
 		a.router.Replace("/overview")
 		a.invalidate()
@@ -885,6 +886,15 @@ func (a *App) switchCluster(id string) {
 	a.connecting = true
 	a.clearList()
 	a.clearDetail()
+	a.overview = overviewData{}
+	a.metricSamples = nil
+	a.overviewLoading = false
+	a.overviewErr = ""
+	a.allEventRows = nil
+	a.eventRows = nil
+	a.eventsLoading = false
+	a.eventsErr = ""
+	a.eventsWarning = ""
 	a.router.Replace("/overview")
 	a.invalidate()
 	go a.connect(id)

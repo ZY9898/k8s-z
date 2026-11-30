@@ -2,9 +2,7 @@ package kube
 
 import (
 	"context"
-	"fmt"
 	"sort"
-	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -77,25 +75,14 @@ func splitField(p string) (string, string) {
 }
 
 func eventModel(e *corev1.Event) model.Event {
-	first := e.FirstTimestamp.Time
 	last := e.LastTimestamp.Time
 	if e.EventTime.Time.After(last) {
 		last = e.EventTime.Time
-	}
-	if first.IsZero() {
-		first = last
 	}
 	if e.Series != nil {
 		if e.Series.LastObservedTime.Time.After(last) {
 			last = e.Series.LastObservedTime.Time
 		}
-	}
-	component := e.Source.Component
-	if component == "" {
-		component = e.ReportingController
-	}
-	if component == "" && e.Source.Host != "" {
-		component = e.Source.Host
 	}
 	return model.Event{
 		Type:      e.Type,
@@ -104,19 +91,7 @@ func eventModel(e *corev1.Event) model.Event {
 		Kind:      e.InvolvedObject.Kind,
 		Name:      e.InvolvedObject.Name,
 		Namespace: e.InvolvedObject.Namespace,
-		Component: component,
 		Count:     e.Count,
-		FirstSeen: first,
 		LastSeen:  last,
 	}
 }
-
-// EventSummary returns a short "reason: message" line.
-func EventSummary(e model.Event) string {
-	if e.Reason == "" {
-		return e.Message
-	}
-	return fmt.Sprintf("%s: %s", e.Reason, e.Message)
-}
-
-var _ = time.Now

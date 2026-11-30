@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -104,6 +104,10 @@ func (a *App) rebuildEvents() {
 }
 
 func (a *App) eventsPage(c *ui.Context, t *ui.Theme) {
+	pageBody(c, t, func() { a.eventsPageBody(c, t) })
+}
+
+func (a *App) eventsPageBody(c *ui.Context, t *ui.Theme) {
 	subtitle := "集群范围的事件流，按最近发生时间排序。"
 	if a.namespace != "" {
 		subtitle = "命名空间 " + a.namespace + " 的事件，按最近发生时间排序。"
@@ -111,21 +115,23 @@ func (a *App) eventsPage(c *ui.Context, t *ui.Theme) {
 	pageHeader(c, t, "事件", subtitle, func() {
 		labeledButton(c, "refresh-cw", "刷新", "重新读取事件", func() { a.loadEvents() })
 	})
-	ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Padding(t.Space(2), 0, t.Space(2), 0).Children(func() {
-		if ui.SearchField(c, &a.eventFilter).Placeholder("过滤原因、对象或消息").Label("过滤事件").Width(340).Changed() {
-			a.rebuildEvents()
-		}
-		opts := []string{"全部", "Warning", "Normal"}
-		if ui.Select(c, &a.eventType, opts).Label("类型").Width(130).Changed() {
-			a.rebuildEvents()
-		}
-		ui.Spacer(c)
-		if a.eventsLoading {
-			ui.Spinner(c)
-		}
-		if !a.lastRefresh.IsZero() {
-			muted(c, t, "更新于 "+formatAge(a.lastRefresh)+"前")
-		}
+	toolbarCard(c, t).Children(func() {
+		ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
+			if ui.SearchField(c, &a.eventFilter).Placeholder("过滤原因、对象或消息").Label("过滤事件").Width(336).Changed() {
+				a.rebuildEvents()
+			}
+			opts := []string{"全部", "Warning", "Normal"}
+			if ui.Select(c, &a.eventType, opts).Label("类型").Width(128).Changed() {
+				a.rebuildEvents()
+			}
+			ui.Spacer(c)
+			if a.eventsLoading {
+				ui.Spinner(c)
+			}
+			if !a.lastRefresh.IsZero() {
+				muted(c, t, "更新于 "+formatAge(a.lastRefresh)+"前")
+			}
+		})
 	})
 	if a.eventsWarning != "" {
 		inlineWarning(c, t, a.eventsWarning)
@@ -143,7 +149,7 @@ func (a *App) eventsPage(c *ui.Context, t *ui.Theme) {
 	}
 	if a.eventTable == nil {
 		a.eventTable = &tableUI{selected: -1}
-		a.eventTable.list.RowHeight = 44
+		a.eventTable.list.RowHeight = 48
 		a.eventTable.list.RoundRows = true
 	}
 	cols := []ui.TableColumn{
@@ -155,27 +161,29 @@ func (a *App) eventsPage(c *ui.Context, t *ui.Theme) {
 		{Title: "最近", ID: "age", Width: 90, Align: ui.End},
 	}
 	rows := a.eventRows
-	ui.Table(c, &a.eventTable.list, cols, len(rows), func(rowIndex, colIndex int) {
-		if rowIndex < 0 || rowIndex >= len(rows) {
-			return
-		}
-		row := rows[rowIndex]
-		switch colIndex {
-		case 0:
-			statusBadge(c, t, row.Status, row.Tone)
-		case 1:
-			ui.Text(c, row.Cells[1]).Bold().SingleLine()
-		case 2:
-			ui.Text(c, row.Cells[2]).Font("monospace").FontSize(t.FontSize - 1).SingleLine()
-		case 3:
-			ui.Text(c, row.Cells[3]).FontSize(t.FontSize - 1).MaxLines(2).Selectable()
-		case 4:
-			ui.Text(c, row.Cells[4]).Font("monospace").FontSize(t.FontSize - 1).TextColor(t.TextMuted)
-		case 5:
-			ui.Text(c, formatAge(row.CreatedAt)).Font("monospace").FontSize(t.FontSize - 1).TextColor(t.TextMuted)
-		}
-	}).Grow(1)
-	ui.Row(c).Padding(t.Space(1.5), 0, 0, 0).Children(func() {
-		muted(c, t, fmt.Sprintf("显示 %d 条事件", len(rows)))
+	dataCard(c, t).Grow(1).Gap(t.Space(4)).Children(func() {
+		ui.Table(c, &a.eventTable.list, cols, len(rows), func(rowIndex, colIndex int) {
+			if rowIndex < 0 || rowIndex >= len(rows) {
+				return
+			}
+			row := rows[rowIndex]
+			switch colIndex {
+			case 0:
+				statusBadge(c, t, row.Status, row.Tone)
+			case 1:
+				ui.Text(c, row.Cells[1]).Bold().SingleLine()
+			case 2:
+				ui.Text(c, row.Cells[2]).Font("monospace").FontSize(t.FontSize - 1).SingleLine()
+			case 3:
+				ui.Text(c, row.Cells[3]).FontSize(t.FontSize - 1).MaxLines(2).Selectable()
+			case 4:
+				ui.Text(c, row.Cells[4]).Font("monospace").FontSize(t.FontSize - 1).TextColor(t.TextMuted)
+			case 5:
+				ui.Text(c, formatAge(row.CreatedAt)).Font("monospace").FontSize(t.FontSize - 1).TextColor(t.TextMuted)
+			}
+		}).Grow(1)
+		ui.Row(c).Children(func() {
+			muted(c, t, fmt.Sprintf("显示 %d 条事件", len(rows)))
+		})
 	})
 }

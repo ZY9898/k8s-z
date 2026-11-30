@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"image/png"
@@ -47,6 +47,9 @@ func demoTestApp(t *testing.T) *App {
 
 func saveTesterImage(t *testing.T, tt *ui.Tester, name string) {
 	t.Helper()
+	if err := os.MkdirAll("/tmp/opencode", 0o755); err != nil {
+		return
+	}
 	f, err := os.Create("/tmp/opencode/" + name)
 	if err != nil {
 		return
@@ -414,4 +417,43 @@ func TestDemoDeleteModal(t *testing.T) {
 		t.Fatalf("texts = %q", tt.Texts())
 	}
 	saveTesterImage(t, tt, "demo-delete.png")
+}
+
+func TestDemoYAMLTab(t *testing.T) {
+	a := demoTestApp(t)
+	a.router = ui.NewRouter("/r/_/v1/pods")
+	a.activePath = "/r/_/v1/pods"
+	a.currentRT = dr("", "v1", "pods", "Pod", true)
+	a.list = demoList(a.currentRT)
+	a.allRows = a.list.Rows
+	a.rebuildRows()
+	row := a.rows[0]
+	a.hasSelection = true
+	a.selectedRow = row
+	summary, events, related := demoDetail(a.currentRT, row)
+	a.summary, a.events, a.related = summary, events, related
+	a.detailTab = 1
+	a.yamlOriginal = summary.YAML
+	a.yamlBuffer = editorNew(summary.YAML)
+	a.yamlState = editorState(a.yamlBuffer)
+	tt := ui.NewTester(a.view, 1440, 900)
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("编辑") || !tt.HasText("差异") {
+		t.Fatalf("texts = %q", tt.Texts())
+	}
+	saveTesterImage(t, tt, "demo-yaml-tab.png")
+}
+
+func TestDemoAPIResources(t *testing.T) {
+	a := demoTestApp(t)
+	a.router = ui.NewRouter("/api-resources")
+	a.activePath = "/api-resources"
+	tt := ui.NewTester(a.view, 1440, 900)
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("API 资源") || !tt.HasText("打开") {
+		t.Fatalf("texts = %q", tt.Texts())
+	}
+	saveTesterImage(t, tt, "demo-api-resources.png")
 }

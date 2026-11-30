@@ -48,7 +48,6 @@ type Cluster struct {
 	resourcesAt      time.Time
 	discoveryWarning string
 	status           model.ConnectionStatus
-	rbac             *rbacCache
 }
 
 // NewManager creates a manager over store.
@@ -116,9 +115,6 @@ func (m *Manager) Cached(id string) *Cluster {
 	return m.clusters[id]
 }
 
-// SetLastUsed records that a profile was selected.
-func (m *Manager) SetLastUsed(id string) { m.store.Touch(id) }
-
 // Invalidate forgets a cached connection, so the next Connect reads the
 // kubeconfig again.
 func (m *Manager) Invalidate(id string) {
@@ -132,7 +128,6 @@ func (m *Manager) setFailed(p model.Profile, err error) {
 	c.setStatus(func(s *model.ConnectionStatus) {
 		s.State = "error"
 		s.Error = FriendlyError(err).Error()
-		s.CheckedAt = time.Now()
 	})
 	m.mu.Lock()
 	m.clusters[p.ID] = c
@@ -140,7 +135,6 @@ func (m *Manager) setFailed(p model.Profile, err error) {
 }
 
 func openCluster(ctx context.Context, p model.Profile) (*Cluster, error) {
-	start := time.Now()
 	loading := &clientcmd.ClientConfigLoadingRules{ExplicitPath: p.File}
 	overrides := &clientcmd.ConfigOverrides{CurrentContext: p.Context}
 	cc := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(loading, overrides)
@@ -181,11 +175,9 @@ func openCluster(ctx context.Context, p model.Profile) (*Cluster, error) {
 		Dynamic:       dyn,
 		Discovery:     disc,
 		MetricsClient: metrics,
-		rbac:          newRBACCache(),
 	}
 	c.setStatus(func(s *model.ConnectionStatus) {
 		s.State = "connecting"
-		s.CheckedAt = start
 	})
 	if err := c.check(ctx); err != nil {
 		return nil, err
@@ -203,7 +195,6 @@ func (c *Cluster) check(ctx context.Context) error {
 		c.setStatus(func(s *model.ConnectionStatus) {
 			s.State = "error"
 			s.Error = FriendlyError(err).Error()
-			s.CheckedAt = time.Now()
 		})
 		return FriendlyError(err)
 	}
@@ -216,7 +207,6 @@ func (c *Cluster) check(ctx context.Context) error {
 		s.Version = v.GitVersion
 		s.LatencyMS = latency
 		s.Error = ""
-		s.CheckedAt = time.Now()
 	})
 	return nil
 }
@@ -240,13 +230,6 @@ func (c *Cluster) RefreshDiscovery(ctx context.Context) error {
 	c.resourcesAt = time.Time{}
 	c.mu.Unlock()
 	return c.refreshResources(ctx)
-}
-
-// DiscoveryWarning returns a non-fatal discovery error.
-func (c *Cluster) DiscoveryWarning() string {
-	c.mu.RLock()
-	defer c.mu.RUnlock()
-	return c.discoveryWarning
 }
 
 // RESTMapper returns the cached REST mapper, refreshing it if needed.
@@ -307,17 +290,14 @@ func (c *Cluster) refreshResources(ctx context.Context) error {
 			}
 			seen[key] = true
 			list = append(list, model.ResourceType{
-				Group:       gv.Group,
-				Version:     gv.Version,
-				Resource:    r.Name,
-				Kind:        r.Kind,
-				Verbs:       r.Verbs,
-				ShortNames:  r.ShortNames,
-				Categories:  r.Categories,
-				Namespaced:  r.Namespaced,
-				Preferred:   preferred[gv.Group] == gv.Version,
-				APIVersion:  rl.GroupVersion,
-				GroupPretty: groupPretty(gv.Group),
+				Group:      gv.Group,
+				Version:    gv.Version,
+				Resource:   r.Name,
+				Kind:       r.Kind,
+				ShortNames: r.ShortNames,
+				Namespaced: r.Namespaced,
+				Preferred:  preferred[gv.Group] == gv.Version,
+				APIVersion: rl.GroupVersion,
 			})
 		}
 	}
@@ -338,11 +318,4 @@ func hasVerb(verbs []string, verb string) bool {
 		}
 	}
 	return false
-}
-
-func groupPretty(g string) string {
-	if g == "" {
-		return "core"
-	}
-	return g
 }

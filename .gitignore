@@ -5,3 +5,14 @@ mygo_windows_*.syso
 # Local build/test artifacts
 .tmp
 *.tmp
+*.test
+*.out
+coverage.out
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/

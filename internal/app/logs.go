@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -321,8 +321,8 @@ func (a *App) logsTab(c *ui.Context, t *ui.Theme) {
 		return
 	}
 	restart := false
-	ui.Column(c).Gap(t.Space(1)).Fill().Children(func() {
-		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+	ui.Column(c).Gap(t.Space(3)).Fill().Children(func() {
+		ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
 			containers := p.Containers
 			if len(containers) == 0 {
 				containers = p.InitContainers
@@ -333,11 +333,11 @@ func (a *App) logsTab(c *ui.Context, t *ui.Theme) {
 				}
 			}
 			ui.Spacer(c)
-			iconButton(c, "refresh-cw", "重连", "重新打开日志", func() { a.restartLog() })
-			iconButton(c, "download", "导出日志", "导出当前缓冲", func() { a.exportLog(p) })
-			iconButton(c, "x", "关闭日志", "关闭", func() { a.closeLog() })
+			smallIconButton(c, "refresh-cw", "重连", "重新打开日志", func() { a.restartLog() })
+			smallIconButton(c, "download", "导出日志", "导出当前缓冲", func() { a.exportLog(p) })
+			smallIconButton(c, "x", "关闭日志", "关闭", func() { a.closeLog() })
 		})
-		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
 			if ui.Checkbox(c, &p.Follow, "跟随").Changed() {
 				restart = true
 			}
@@ -357,7 +357,7 @@ func (a *App) logsTab(c *ui.Context, t *ui.Theme) {
 				}
 			}
 		})
-		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
 			if ui.SearchField(c, &p.Search).Placeholder("在日志中搜索").Label("搜索日志").Width(300).Changed() {
 				if p.Term != nil {
 					if p.Search == "" {
@@ -432,8 +432,8 @@ func (a *App) execTab(c *ui.Context, t *ui.Theme) {
 		return
 	}
 	restart := false
-	ui.Column(c).Gap(t.Space(1)).Fill().Children(func() {
-		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+	ui.Column(c).Gap(t.Space(3)).Fill().Children(func() {
+		ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
 			if len(p.Containers) > 0 {
 				if ui.Select(c, &p.Container, p.Containers).Label("容器").Width(150).Changed() {
 					restart = true
@@ -445,7 +445,7 @@ func (a *App) execTab(c *ui.Context, t *ui.Theme) {
 			}
 			ui.Spacer(c)
 			labeledButton(c, "refresh-cw", "重连", "重新打开终端", func() { a.restartExec() })
-			iconButton(c, "x", "关闭终端", "关闭", func() { a.closeExec() })
+			smallIconButton(c, "x", "关闭终端", "关闭", func() { a.closeExec() })
 			if p.Busy {
 				ui.Spinner(c)
 			}

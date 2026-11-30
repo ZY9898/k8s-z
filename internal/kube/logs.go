@@ -1,6 +1,7 @@
 package kube
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -61,17 +62,10 @@ func (c *Cluster) FetchLogs(ctx context.Context, namespace, pod string, opts mod
 	if opts.TailLines <= 0 {
 		opts.TailLines = 5000
 	}
-	var buf bufferWriter
+	var buf bytes.Buffer
 	err := c.StreamLogs(ctx, namespace, pod, opts, &buf)
 	if err != nil {
 		return "", err
 	}
-	return string(buf), nil
-}
-
-type bufferWriter []byte
-
-func (b *bufferWriter) Write(p []byte) (int, error) {
-	*b = append(*b, p...)
-	return len(p), nil
+	return buf.String(), nil
 }

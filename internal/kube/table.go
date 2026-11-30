@@ -12,7 +12,6 @@ import (
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
-	"k8s.io/apimachinery/pkg/runtime/schema"
 
 	"k8s-z/internal/model"
 )
@@ -402,9 +401,4 @@ func ageString(t time.Time) string {
 		return fmt.Sprintf("%dh", int(d.Hours()))
 	}
 	return fmt.Sprintf("%dd", int(d.Hours()/24))
-}
-
-// ResourceRefFromRow rebuilds a schema GVR for a row.
-func ResourceRefFromRow(rt model.ResourceType, row model.Row) schema.GroupVersionResource {
-	return GVR(rt)
 }
